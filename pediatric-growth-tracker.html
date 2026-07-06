@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crecimiento Pediátrico — Costallegre</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #f4f1ec;
+    --surface: #faf8f5;
+    --surface2: #edeae3;
+    --border: #d8d3c8;
+    --accent: #2d6a4f;
+    --accent2: #52b788;
+    --accent3: #b7e4c7;
+    --danger: #c0392b;
+    --warn: #e67e22;
+    --text: #1a1a18;
+    --text2: #5a5a52;
+    --text3: #8a8a7e;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* LAYOUT */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    padding: 20px 16px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    color: var(--accent);
+    line-height: 1.2;
+  }
+
+  .sidebar-header p {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+
+  .search-wrap {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 6px;
+  }
+
+  .search-wrap input {
+    flex: 1;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+  }
+
+  .search-wrap input:focus { border-color: var(--accent2); }
+
+  .btn-icon {
+    width: 32px; height: 32px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    transition: all .15s;
+    color: var(--accent);
+  }
+  .btn-icon:hover { background: var(--accent3); border-color: var(--accent2); }
+
+  .patient-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+
+  .patient-item {
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .15s;
+    border: 1.5px solid transparent;
+    margin-bottom: 3px;
+  }
+
+  .patient-item:hover { background: var(--surface2); }
+  .patient-item.active {
+    background: #e8f5ee;
+    border-color: var(--accent2);
+  }
+
+  .patient-item .name {
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--text);
+  }
+
+  .patient-item .meta {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+
+  .sidebar-footer {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  /* MAIN */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+  }
+
+  .topbar h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: var(--accent);
+    flex: 1;
+  }
+
+  .topbar .age-badge {
+    background: var(--accent3);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto 1fr;
+    gap: 16px;
+    align-content: start;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .card h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 15px;
+    color: var(--accent);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* FORM */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+
+  .field input, .field textarea, .field select {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s;
+  }
+
+  .field input:focus, .field textarea:focus, .field select:focus {
+    border-color: var(--accent2);
+  }
+
+  .field textarea { resize: vertical; min-height: 60px; }
+
+  .field-full { grid-column: 1 / -1; }
+
+  /* BUTTONS */
+  .btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all .15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover { background: #235c42; }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--border); }
+
+  .btn-danger {
+    background: #fdecea;
+    color: var(--danger);
+    border: 1px solid #f5b7b1;
+  }
+  .btn-danger:hover { background: #f5b7b1; }
+
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* VISITS TABLE */
+  .visits-card { grid-column: 1 / -1; }
+
+  .visit-table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  th {
+    background: var(--surface2);
+    padding: 7px 10px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text2);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+
+  .visit-row td:first-child { font-weight: 600; }
+
+  /* CHART */
+  .chart-card { grid-column: 1 / -1; }
+
+  .chart-controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .chart-wrap { position: relative; height: 340px; }
+
+  /* EMPTY STATE */
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text3);
+    gap: 12px;
+    padding: 40px;
+    text-align: center;
+  }
+
+  .empty .icon { font-size: 48px; opacity: .4; }
+  .empty h3 { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text2); }
+  .empty p { font-size: 13px; max-width: 280px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.4);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 24px;
+    width: 380px;
+    max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,.2);
+  }
+
+  .modal h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+
+  .modal .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    justify-content: flex-end;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--accent);
+    color: white;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: var(--shadow);
+    transform: translateY(60px);
+    opacity: 0;
+    transition: all .25s;
+    z-index: 200;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .tag { display: inline-block; background: var(--accent3); color: var(--accent); border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 600; }
+  .tag-warn { background: #fdebd0; color: #784212; }
+
+  .row-actions { display: flex; gap: 4px; }
+
+  input[type="file"] { display: none; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+        <img id="clinicLogo" src="" alt="" style="height:44px; width:44px; object-fit:contain; border-radius:8px; display:none; background:white; padding:2px;">
+        <div id="logoPlaceholder" style="height:44px; width:44px; border-radius:8px; background:var(--accent3); display:flex; align-items:center; justify-content:center; font-size:22px; cursor:pointer; border:1.5px dashed var(--accent2); flex-shrink:0;" title="Haz clic para subir logo" onclick="document.getElementById('logoUpload').click()">🌿</div>
+        <div>
+          <h1 style="font-size:16px;">Crecimiento<br>Pediátrico</h1>
+          <p style="margin-top:1px;">Costallegre · Dra. Adriana</p>
+        </div>
+      </div>
+      <input type="file" id="logoUpload" accept="image/*" onchange="uploadLogo(event)" style="display:none;">
+      <div style="font-size:10px; color:var(--text3); margin-top:2px;">Clic en ícono para subir logo</div>
+    </div>
+
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Buscar paciente…" oninput="filterPatients()">
+      <button class="btn-icon" title="Nuevo paciente" onclick="openNewPatient()">＋</button>
+    </div>
+
+    <div class="patient-list" id="patientList"></div>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-secondary btn-sm" onclick="exportJSON()" title="Exportar respaldo">📦 Exportar</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importFile').click()" title="Importar respaldo">📂 Importar</button>
+      <input type="file" id="importFile" accept=".json" onchange="importJSON(event)">
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar" id="topbar">
+      <h2 id="mainTitle" style="color:var(--text3); font-size:16px;">Selecciona un paciente</h2>
+    </div>
+
+    <div class="content" id="mainContent">
+      <div class="empty" style="grid-column:1/-1; height:auto; padding:80px 20px;">
+        <div class="icon">👶</div>
+        <h3>Sin paciente seleccionado</h3>
+        <p>Selecciona un paciente existente o crea uno nuevo con el botón ＋</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NUEVO PACIENTE -->
+<div class="modal-overlay" id="modalPatient">
+  <div class="modal">
+    <h3 id="modalPatientTitle">Nuevo paciente</h3>
+    <div style="display:grid; gap:10px;">
+      <div class="field">
+        <label>Nombre completo</label>
+        <input type="text" id="pName" placeholder="Ej. García López, Sofía">
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="field">
+          <label>Fecha de nacimiento</label>
+          <input type="date" id="pDOB">
+        </div>
+        <div class="field">
+          <label>Sexo</label>
+          <select id="pSex">
+            <option value="F">Femenino</option>
+            <option value="M">Masculino</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Notas / Antecedentes</label>
+        <textarea id="pNotes" placeholder="Antecedentes relevantes…"></textarea>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalPatient')">Cancelar</button>
+      <button class="btn btn-primary" onclick="savePatient()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR VISITA -->
+<div class="modal-overlay" id="modalEditVisit">
+  <div class="modal" style="width:560px; max-height:90vh; overflow-y:auto;">
+    <h3>✏️ Editar visita</h3>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="field">
+        <label>Fecha de visita</label>
+        <input type="date" id="evDate" oninput="updateEditAgePreview()">
+      </div>
+      <div class="field">
+        <label>Edad en visita</label>
+        <div id="evAgePreview" style="padding:7px 10px; background:var(--accent3); border-radius:8px; font-size:13px; font-weight:600; color:var(--accent); min-height:33px;"></div>
+      </div>
+      <div class="field">
+        <label>Peso (kg)</label>
+        <input type="number" id="evWeight" step="0.01" placeholder="—">
+      </div>
+      <div class="field">
+        <label>Talla (cm)</label>
+        <input type="number" id="evHeight" step="0.1" placeholder="—">
+      </div>
+      <div class="field">
+        <label>PC (cm)</label>
+        <input type="number" id="evHC" step="0.1" placeholder="—">
+      </div>
+      <div class="field">
+        <label>Temp (°C)</label>
+        <input type="number" id="evTemp" step="0.1" placeholder="—">
+      </div>
+      <div class="field">
+        <label>FC (lpm)</label>
+        <input type="number" id="evHR" placeholder="—">
+      </div>
+      <div class="field">
+        <label>FR (rpm)</label>
+        <input type="number" id="evRR" placeholder="—">
+      </div>
+      <div class="field">
+        <label>SpO₂ (%)</label>
+        <input type="number" id="evSpO2" step="0.1" placeholder="—">
+      </div>
+      <div class="field" style="grid-column:1/-1;">
+        <label>Notas clínicas</label>
+        <textarea id="evNotes" style="min-height:70px;" placeholder="Hallazgos, diagnóstico, plan…"></textarea>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalEditVisit')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveEditVisit()">💾 Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RESUMEN -->
+<div class="modal-overlay" id="modalSummary">
+  <div class="modal" style="width:520px;">
+    <h3>Resumen — Client Care</h3>
+    <textarea id="summaryText" style="width:100%; height:220px; font-family:monospace; font-size:12px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg); resize:vertical; outline:none;"></textarea>
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalSummary')">Cerrar</button>
+      <button class="btn btn-primary" onclick="copySummary()">📋 Copiar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== LOGO =====
+function uploadLogo(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    const dataUrl = ev.target.result;
+    await saveLogo(dataUrl);
+    applyLogo(dataUrl);
+    toast('✅ Logo guardado');
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+function applyLogo(dataUrl) {
+  const img = document.getElementById('clinicLogo');
+  const placeholder = document.getElementById('logoPlaceholder');
+  if (img && placeholder && dataUrl) {
+    img.src = dataUrl;
+    img.style.display = 'block';
+    placeholder.style.display = 'none';
+  }
+}
+
+// ===== STORAGE — IndexedDB (funciona en Chromebook con file://) =====
+const IDB_NAME = 'ped_growth_db';
+const IDB_STORE = 'keyval';
+let _idb = null;
+
+function openIDB() {
+  return new Promise((res, rej) => {
+    if (_idb) return res(_idb);
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore(IDB_STORE);
+    req.onsuccess = e => { _idb = e.target.result; res(_idb); };
+    req.onerror = () => rej(req.error);
+  });
+}
+
+async function idbGet(key) {
+  const db = await openIDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(IDB_STORE, 'readonly');
+    const req = tx.objectStore(IDB_STORE).get(key);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+
+async function idbSet(key, val) {
+  const db = await openIDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(val, key);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+async function loadData() {
+  try { return (await idbGet('ped_data')) || { patients: [] }; }
+  catch { return { patients: [] }; }
+}
+
+async function saveData(data) {
+  try { await idbSet('ped_data', data); }
+  catch(e) { console.error('saveData error', e); }
+}
+
+async function loadLogo() {
+  try { return await idbGet('ped_logo'); }
+  catch { return null; }
+}
+
+async function saveLogo(dataUrl) {
+  try { await idbSet('ped_logo', dataUrl); }
+  catch(e) { console.error('saveLogo error', e); }
+}
+
+let db = { patients: [] };
+let currentPatientId = null;
+let chartInstance = null;
+let currentChartType = 'wfa';
+
+// ===== WHO PERCENTILE DATA =====
+// Simplified WHO reference data (months 0–60)
+// Format: [age_months, P3, P10, P25, P50, P75, P90, P97]
+
+const WHO_WFA_F = [ // Weight-for-age girls (kg)
+  [0,2.4,2.8,3.2,3.2,3.7,4.0,4.4],[1,3.2,3.6,4.0,4.5,5.0,5.4,5.8],[2,3.9,4.3,4.9,5.4,6.0,6.5,7.0],
+  [3,4.5,4.9,5.6,6.1,6.8,7.3,7.9],[4,5.0,5.4,6.1,6.7,7.4,8.0,8.6],[5,5.4,5.9,6.6,7.3,8.0,8.7,9.3],
+  [6,5.7,6.3,7.0,7.6,8.4,9.1,9.8],[7,6.0,6.7,7.4,8.0,8.8,9.5,10.2],[8,6.3,7.0,7.7,8.3,9.1,9.9,10.6],
+  [9,6.6,7.2,8.0,8.6,9.5,10.2,11.0],[10,6.8,7.5,8.2,8.9,9.8,10.6,11.4],[11,7.1,7.7,8.5,9.2,10.1,10.9,11.7],
+  [12,7.3,8.0,8.7,9.5,10.4,11.2,12.0],[13,7.5,8.2,8.9,9.7,10.6,11.5,12.3],[14,7.7,8.4,9.2,10.0,10.9,11.7,12.6],
+  [15,7.9,8.6,9.4,10.2,11.1,12.0,12.9],[16,8.1,8.8,9.6,10.4,11.4,12.2,13.1],[17,8.2,9.0,9.8,10.6,11.6,12.5,13.4],
+  [18,8.4,9.2,10.0,10.8,11.8,12.7,13.6],[19,8.6,9.3,10.2,11.0,12.0,12.9,13.9],[20,8.7,9.5,10.4,11.2,12.2,13.1,14.1],
+  [21,8.9,9.7,10.5,11.4,12.4,13.4,14.3],[22,9.0,9.8,10.7,11.5,12.6,13.6,14.5],[23,9.2,10.0,10.9,11.8,12.8,13.8,14.8],
+  [24,9.3,10.1,11.0,12.0,13.0,14.0,15.0],[30,10.0,11.0,12.0,13.1,14.3,15.4,16.6],[36,10.8,11.8,12.8,14.0,15.3,16.5,17.8],
+  [42,11.5,12.5,13.7,14.9,16.3,17.6,19.0],[48,12.1,13.3,14.5,15.9,17.4,18.8,20.3],[54,12.8,14.0,15.4,16.9,18.5,20.0,21.7],
+  [60,13.5,14.8,16.2,17.8,19.6,21.2,23.0]
+];
+
+const WHO_WFA_M = [ // Weight-for-age boys (kg)
+  [0,2.5,2.9,3.3,3.3,3.8,4.2,4.6],[1,3.4,3.8,4.3,4.5,5.1,5.5,5.9],[2,4.3,4.7,5.3,5.6,6.3,6.8,7.3],
+  [3,5.0,5.5,6.1,6.4,7.2,7.7,8.3],[4,5.6,6.1,6.8,7.0,7.8,8.4,9.1],[5,6.1,6.6,7.4,7.5,8.4,9.0,9.7],
+  [6,6.4,7.0,7.8,7.9,8.8,9.5,10.2],[7,6.7,7.4,8.2,8.3,9.2,9.9,10.7],[8,7.0,7.7,8.5,8.6,9.6,10.3,11.1],
+  [9,7.2,8.0,8.8,8.9,9.9,10.6,11.4],[10,7.5,8.2,9.0,9.2,10.2,10.9,11.8],[11,7.7,8.4,9.2,9.4,10.5,11.2,12.0],
+  [12,7.8,8.6,9.4,9.6,10.7,11.5,12.3],[13,8.0,8.8,9.7,9.9,10.9,11.7,12.5],[14,8.2,9.0,9.9,10.1,11.2,12.0,12.8],
+  [15,8.4,9.2,10.1,10.3,11.4,12.2,13.1],[16,8.5,9.4,10.3,10.5,11.6,12.5,13.3],[17,8.7,9.6,10.5,10.7,11.8,12.7,13.6],
+  [18,8.9,9.7,10.7,10.9,12.0,12.9,13.8],[19,9.0,9.9,10.9,11.1,12.3,13.2,14.1],[20,9.2,10.1,11.0,11.3,12.5,13.4,14.3],
+  [21,9.4,10.3,11.2,11.5,12.7,13.6,14.6],[22,9.5,10.4,11.4,11.7,12.9,13.9,14.8],[23,9.7,10.6,11.6,11.9,13.2,14.1,15.1],
+  [24,9.8,10.8,11.8,12.1,13.4,14.3,15.3],[30,10.5,11.5,12.6,13.0,14.4,15.4,16.5],[36,11.3,12.3,13.5,13.9,15.4,16.5,17.7],
+  [42,12.0,13.1,14.3,14.8,16.4,17.6,18.9],[48,12.7,13.9,15.2,15.7,17.4,18.7,20.1],[54,13.4,14.7,16.0,16.6,18.4,19.8,21.3],
+  [60,14.1,15.5,16.9,17.5,19.4,20.9,22.5]
+];
+
+const WHO_LFA_F = [ // Length/height-for-age girls (cm)
+  [0,44.8,46.1,47.4,49.1,50.8,52.2,53.5],[1,48.9,50.3,51.7,53.7,55.6,57.0,58.4],[2,52.2,53.8,55.3,57.1,58.9,60.5,62.1],
+  [3,55.1,56.7,58.4,60.2,62.0,63.7,65.4],[4,57.6,59.2,61.0,62.9,64.8,66.5,68.3],[5,59.6,61.3,63.2,65.1,67.0,68.8,70.7],
+  [6,61.2,63.0,64.9,67.0,68.9,70.8,72.7],[7,62.7,64.6,66.5,68.7,70.7,72.6,74.5],[8,64.0,66.0,68.0,70.1,72.2,74.2,76.2],
+  [9,65.3,67.3,69.3,71.5,73.6,75.6,77.7],[10,66.5,68.5,70.6,72.8,75.0,77.0,79.1],[11,67.7,69.7,71.8,74.1,76.3,78.4,80.5],
+  [12,68.9,70.9,73.1,75.4,77.6,79.7,81.8],[13,70.0,72.1,74.3,76.6,78.9,81.0,83.1],[14,71.0,73.2,75.4,77.8,80.1,82.3,84.4],
+  [15,72.0,74.2,76.5,78.9,81.3,83.4,85.6],[16,73.0,75.3,77.6,80.0,82.4,84.6,86.8],[17,74.0,76.3,78.6,81.1,83.5,85.7,88.0],
+  [18,74.9,77.3,79.6,82.1,84.6,86.8,89.1],[19,75.9,78.2,80.6,83.2,85.7,87.9,90.2],[20,76.8,79.2,81.6,84.2,86.7,89.0,91.3],
+  [21,77.7,80.1,82.6,85.2,87.7,90.1,92.4],[22,78.6,81.0,83.6,86.2,88.8,91.2,93.5],[23,79.5,82.0,84.5,87.2,89.9,92.3,94.6],
+  [24,80.0,82.5,85.1,87.8,90.5,92.9,95.4],[30,84.9,87.5,90.2,93.1,95.9,98.5,101.2],[36,89.2,91.9,94.9,97.9,100.9,103.7,106.5],
+  [42,92.9,95.9,98.9,102.1,105.3,108.2,111.1],[48,96.4,99.4,102.6,105.9,109.3,112.3,115.4],[54,99.7,102.8,106.1,109.6,113.2,116.3,119.5],
+  [60,102.7,106.0,109.4,113.0,116.6,120.0,123.3]
+];
+
+const WHO_LFA_M = [ // Length/height-for-age boys (cm)
+  [0,46.1,47.5,48.9,50.5,52.2,53.7,55.1],[1,50.8,52.2,53.7,55.6,57.4,58.9,60.4],[2,54.4,55.9,57.6,59.4,61.3,62.9,64.5],
+  [3,57.3,58.9,60.6,62.5,64.4,66.1,67.8],[4,59.7,61.3,63.1,65.1,67.1,68.9,70.6],[5,61.7,63.4,65.3,67.3,69.3,71.1,72.9],
+  [6,63.3,65.1,67.0,69.2,71.3,73.2,75.0],[7,64.8,66.7,68.7,70.9,73.1,75.0,76.9],[8,66.2,68.2,70.2,72.5,74.7,76.7,78.7],
+  [9,67.5,69.5,71.6,73.9,76.2,78.2,80.3],[10,68.7,70.8,72.9,75.3,77.6,79.7,81.8],[11,69.9,72.0,74.2,76.6,79.0,81.1,83.3],
+  [12,71.0,73.2,75.4,77.9,80.3,82.5,84.8],[13,72.1,74.4,76.6,79.2,81.6,83.9,86.2],[14,73.1,75.5,77.7,80.4,82.9,85.2,87.6],
+  [15,74.1,76.5,78.8,81.5,84.1,86.5,88.9],[16,75.0,77.5,79.9,82.6,85.3,87.7,90.1],[17,76.0,78.5,80.9,83.7,86.4,88.8,91.3],
+  [18,76.9,79.4,81.9,84.7,87.5,90.0,92.5],[19,77.7,80.3,82.9,85.8,88.6,91.2,93.7],[20,78.6,81.2,83.8,86.8,89.6,92.2,94.8],
+  [21,79.4,82.1,84.7,87.7,90.6,93.3,95.9],[22,80.2,82.9,85.6,88.7,91.6,94.3,97.0],[23,81.0,83.8,86.5,89.6,92.6,95.4,98.1],
+  [24,81.7,84.5,87.3,90.4,93.4,96.2,99.1],[30,86.1,89.0,92.1,95.4,98.6,101.6,104.7],[36,90.0,93.1,96.2,99.7,103.1,106.2,109.4],
+  [42,93.6,96.8,100.1,103.7,107.2,110.4,113.7],[48,97.0,100.3,103.7,107.4,111.0,114.3,117.7],[54,100.2,103.7,107.2,111.0,114.7,118.2,121.7],
+  [60,103.3,106.9,110.5,114.5,118.4,122.0,125.6]
+];
+
+const WHO_BFAAGE_F = [ // BMI-for-age girls (2-5 years)
+  [24,13.6,14.5,15.4,16.4,17.5,18.5,19.5],[30,12.9,13.7,14.6,15.6,16.7,17.7,18.8],[36,12.4,13.2,14.1,15.1,16.2,17.2,18.3],
+  [42,12.1,12.9,13.8,14.8,15.9,16.9,18.0],[48,11.9,12.7,13.6,14.6,15.7,16.7,17.8],[54,11.8,12.5,13.4,14.5,15.6,16.6,17.7],
+  [60,11.7,12.4,13.3,14.4,15.5,16.5,17.6]
+];
+
+const WHO_BFAAGE_M = [ // BMI-for-age boys (2-5 years)
+  [24,14.0,14.9,15.8,16.9,18.0,19.0,20.1],[30,13.3,14.1,15.1,16.1,17.2,18.3,19.4],[36,12.7,13.6,14.5,15.5,16.6,17.7,18.8],
+  [42,12.3,13.2,14.1,15.2,16.3,17.3,18.4],[48,12.1,12.9,13.8,14.9,16.0,17.1,18.2],[54,11.9,12.7,13.6,14.7,15.8,16.9,18.0],
+  [60,11.7,12.5,13.4,14.5,15.6,16.7,17.8]
+];
+
+const WHO_HCFA_F = [ // Head circumference-for-age girls (cm) 0-60 months
+  [0,31.7,32.7,33.6,34.5,35.4,36.2,37.1],[1,33.7,34.7,35.7,36.7,37.6,38.5,39.3],[2,35.5,36.5,37.5,38.5,39.4,40.3,41.2],
+  [3,36.9,37.9,38.9,40.0,41.0,41.9,42.8],[4,38.1,39.1,40.2,41.3,42.3,43.2,44.1],[5,39.1,40.1,41.2,42.3,43.3,44.3,45.2],
+  [6,40.0,41.0,42.1,43.2,44.3,45.2,46.1],[7,40.8,41.8,42.9,44.0,45.1,46.1,47.0],[8,41.5,42.5,43.6,44.7,45.8,46.8,47.7],
+  [9,42.1,43.1,44.2,45.4,46.5,47.5,48.4],[10,42.6,43.7,44.8,46.0,47.1,48.1,49.0],[11,43.1,44.2,45.3,46.5,47.6,48.6,49.5],
+  [12,43.5,44.6,45.8,47.0,48.1,49.1,50.0],[13,43.9,45.0,46.2,47.4,48.5,49.5,50.4],[14,44.2,45.3,46.5,47.7,48.9,49.9,50.8],
+  [15,44.5,45.7,46.9,48.1,49.2,50.2,51.1],[16,44.8,46.0,47.2,48.4,49.5,50.5,51.5],[17,45.1,46.3,47.5,48.7,49.8,50.9,51.8],
+  [18,45.3,46.5,47.7,48.9,50.1,51.1,52.1],[19,45.6,46.8,48.0,49.2,50.3,51.4,52.3],[20,45.8,47.0,48.2,49.4,50.6,51.6,52.5],
+  [21,46.0,47.2,48.4,49.6,50.8,51.8,52.8],[22,46.1,47.4,48.6,49.8,51.0,52.0,53.0],[23,46.3,47.6,48.8,50.0,51.2,52.2,53.2],
+  [24,46.5,47.7,49.0,50.2,51.4,52.4,53.4],[30,47.2,48.4,49.7,50.9,52.2,53.2,54.2],[36,47.7,49.0,50.2,51.5,52.7,53.8,54.8],
+  [42,48.1,49.4,50.7,52.0,53.2,54.3,55.3],[48,48.5,49.8,51.1,52.4,53.6,54.7,55.7],[54,48.9,50.2,51.5,52.8,54.0,55.1,56.1],
+  [60,49.2,50.5,51.8,53.1,54.4,55.5,56.5]
+];
+
+const WHO_HCFA_M = [ // Head circumference-for-age boys (cm) 0-60 months
+  [0,32.1,33.2,34.2,35.2,36.2,37.1,37.9],[1,34.5,35.5,36.5,37.5,38.5,39.4,40.2],[2,36.2,37.2,38.3,39.4,40.4,41.3,42.1],
+  [3,37.5,38.5,39.6,40.7,41.7,42.7,43.5],[4,38.6,39.6,40.7,41.8,42.9,43.9,44.7],[5,39.5,40.5,41.6,42.8,43.9,44.9,45.7],
+  [6,40.3,41.3,42.5,43.6,44.8,45.8,46.6],[7,41.0,42.1,43.2,44.4,45.5,46.5,47.4],[8,41.7,42.7,43.9,45.0,46.2,47.2,48.0],
+  [9,42.2,43.3,44.4,45.6,46.7,47.7,48.6],[10,42.7,43.8,45.0,46.2,47.3,48.3,49.1],[11,43.2,44.3,45.5,46.7,47.8,48.8,49.7],
+  [12,43.6,44.7,45.9,47.1,48.2,49.2,50.1],[13,43.9,45.1,46.3,47.5,48.7,49.7,50.6],[14,44.3,45.4,46.6,47.9,49.0,50.1,51.0],
+  [15,44.6,45.7,47.0,48.2,49.4,50.4,51.3],[16,44.8,46.0,47.3,48.5,49.7,50.7,51.6],[17,45.1,46.3,47.5,48.8,49.9,51.0,51.9],
+  [18,45.3,46.5,47.8,49.0,50.2,51.2,52.2],[19,45.5,46.8,48.0,49.3,50.4,51.5,52.4],[20,45.7,47.0,48.2,49.5,50.7,51.7,52.7],
+  [21,45.9,47.2,48.4,49.7,50.9,51.9,52.9],[22,46.1,47.4,48.6,49.9,51.1,52.1,53.1],[23,46.3,47.6,48.8,50.1,51.3,52.4,53.3],
+  [24,46.5,47.7,49.0,50.3,51.5,52.6,53.5],[30,47.1,48.4,49.7,51.0,52.3,53.4,54.3],[36,47.6,49.0,50.3,51.6,52.9,53.9,54.9],
+  [42,48.1,49.4,50.7,52.1,53.4,54.5,55.4],[48,48.5,49.8,51.2,52.5,53.8,54.9,55.9],[54,48.8,50.2,51.5,52.9,54.2,55.3,56.3],
+  [60,49.1,50.5,51.9,53.2,54.5,55.7,56.7]
+];
+
+// ===== UTILS =====
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+// refDate optional ISO string; defaults to today
+function calcAgeMonths(dob, refDate) {
+  const d = new Date(dob);
+  const ref = refDate ? new Date(refDate) : new Date();
+  let months = (ref.getFullYear() - d.getFullYear()) * 12 + (ref.getMonth() - d.getMonth());
+  if (ref.getDate() < d.getDate()) months--;
+  return Math.max(0, months);
+}
+
+// Returns {years, months, days} exact at refDate
+function calcAgeFull(dob, refDate) {
+  const birth = new Date(dob);
+  const ref = refDate ? new Date(refDate) : new Date();
+  let years = ref.getFullYear() - birth.getFullYear();
+  let months = ref.getMonth() - birth.getMonth();
+  let days = ref.getDate() - birth.getDate();
+  if (days < 0) {
+    months--;
+    const prev = new Date(ref.getFullYear(), ref.getMonth(), 0);
+    days += prev.getDate();
+  }
+  if (months < 0) { years--; months += 12; }
+  return { years: Math.max(0,years), months: Math.max(0,months), days: Math.max(0,days) };
+}
+
+function fmtAgeFull(dob, refDate) {
+  const { years, months, days } = calcAgeFull(dob, refDate);
+  const parts = [];
+  if (years > 0) parts.push(`${years}a`);
+  if (months > 0 || years > 0) parts.push(`${months}m`);
+  parts.push(`${days}d`);
+  return parts.join(' ');
+}
+
+function fmtAge(months) {
+  if (months < 1) return '< 1 mes';
+  if (months < 24) return months === 1 ? '1 mes' : `${months} meses`;
+  const y = Math.floor(months / 12), m = months % 12;
+  return m > 0 ? `${y}a ${m}m` : `${y} años`;
+}
+
+function fmtDate(isoStr) {
+  if (!isoStr) return '—';
+  const d = new Date(isoStr);
+  return d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function toast(msg, dur = 2500) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), dur);
+}
+
+// ===== PATIENTS =====
+function renderPatientList(filter = '') {
+  const list = document.getElementById('patientList');
+  const fl = filter.toLowerCase();
+  const filtered = db.patients.filter(p => p.name.toLowerCase().includes(fl));
+
+  if (!filtered.length) {
+    list.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text3); font-size:13px;">Sin resultados</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(p => {
+    const age = fmtAge(calcAgeMonths(p.dob));
+    const visits = p.visits?.length || 0;
+    const active = p.id === currentPatientId ? 'active' : '';
+    return `<div class="patient-item ${active}" onclick="selectPatient('${p.id}')">
+      <div class="name">${p.name}</div>
+      <div class="meta">${age} · ${p.sex === 'F' ? '♀' : '♂'} · ${visits} visita${visits !== 1 ? 's' : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function filterPatients() {
+  renderPatientList(document.getElementById('searchInput').value);
+}
+
+function openNewPatient(id = null) {
+  document.getElementById('modalPatientTitle').textContent = id ? 'Editar paciente' : 'Nuevo paciente';
+  if (id) {
+    const p = db.patients.find(x => x.id === id);
+    document.getElementById('pName').value = p.name;
+    document.getElementById('pDOB').value = p.dob;
+    document.getElementById('pSex').value = p.sex;
+    document.getElementById('pNotes').value = p.notes || '';
+    document.getElementById('modalPatient').dataset.editId = id;
+  } else {
+    document.getElementById('pName').value = '';
+    document.getElementById('pDOB').value = '';
+    document.getElementById('pSex').value = 'F';
+    document.getElementById('pNotes').value = '';
+    delete document.getElementById('modalPatient').dataset.editId;
+  }
+  document.getElementById('modalPatient').classList.add('open');
+}
+
+async function savePatient() {
+  const name = document.getElementById('pName').value.trim();
+  const dob = document.getElementById('pDOB').value;
+  const sex = document.getElementById('pSex').value;
+  const notes = document.getElementById('pNotes').value.trim();
+  if (!name || !dob) { toast('⚠️ Nombre y fecha de nacimiento requeridos'); return; }
+
+  const editId = document.getElementById('modalPatient').dataset.editId;
+  if (editId) {
+    const p = db.patients.find(x => x.id === editId);
+    Object.assign(p, { name, dob, sex, notes });
+    toast('Paciente actualizado');
+  } else {
+    db.patients.push({ id: uid(), name, dob, sex, notes, visits: [] });
+    toast('Paciente creado');
+  }
+  await saveData(db);
+  closeModal('modalPatient');
+  renderPatientList(document.getElementById('searchInput').value);
+  if (editId && editId === currentPatientId) selectPatient(editId);
+}
+
+async function deletePatient(id) {
+  if (!confirm('¿Eliminar este paciente y todas sus visitas?')) return;
+  db.patients = db.patients.filter(p => p.id !== id);
+  await saveData(db);
+  currentPatientId = null;
+  renderPatientList();
+  renderMain();
+}
+
+function selectPatient(id) {
+  currentPatientId = id;
+  currentChartType = 'auto';
+  renderPatientList(document.getElementById('searchInput').value);
+  renderMain();
+}
+
+// ===== MAIN VIEW =====
+function renderMain() {
+  const topbar = document.getElementById('topbar');
+  const content = document.getElementById('mainContent');
+
+  if (!currentPatientId) {
+    topbar.innerHTML = `<h2 style="color:var(--text3); font-size:16px;">Selecciona un paciente</h2>`;
+    content.innerHTML = `<div class="empty" style="grid-column:1/-1; height:auto; padding:80px 20px;"><div class="icon">👶</div><h3>Sin paciente seleccionado</h3><p>Selecciona un paciente o crea uno nuevo</p></div>`;
+    return;
+  }
+
+  const p = db.patients.find(x => x.id === currentPatientId);
+  if (!p) return;
+
+  const ageM = calcAgeMonths(p.dob);
+  const ageStr = fmtAge(ageM);
+  const under2 = ageM < 24;
+
+  topbar.innerHTML = `
+    <h2>${p.name}</h2>
+    <span class="age-badge">${ageStr} · ${p.sex === 'F' ? '♀ Femenino' : '♂ Masculino'}</span>
+    <button class="btn btn-secondary btn-sm" onclick="openNewPatient('${p.id}')">✏️ Editar</button>
+    <button class="btn btn-secondary btn-sm" onclick="openSummary()">📋 Resumen</button>
+    <button class="btn btn-danger btn-sm" onclick="deletePatient('${p.id}')">🗑️</button>
+  `;
+
+  content.innerHTML = `
+    <!-- REGISTRO VISITA -->
+    <div class="card" style="grid-column:1/-1;">
+      <h3>📋 Registrar visita</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label>Fecha de visita</label>
+          <input type="date" id="vDate" value="${new Date().toISOString().slice(0,10)}" oninput="updateAgePreview()">
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <label>Edad en visita</label>
+          <div id="agePreview" style="padding:7px 10px; background:var(--accent3); border-radius:8px; font-size:13px; font-weight:600; color:var(--accent); min-height:33px;">${fmtAgeFull(p.dob, new Date().toISOString().slice(0,10))}</div>
+        </div>
+        <div class="field">
+          <label>Peso (kg)</label>
+          <input type="number" id="vWeight" step="0.01" placeholder="—">
+        </div>
+        <div class="field">
+          <label>Talla (cm)</label>
+          <input type="number" id="vHeight" step="0.1" placeholder="—">
+        </div>
+        <div class="field">
+          <label>PC (cm)</label>
+          <input type="number" id="vHC" step="0.1" placeholder="—">
+        </div>
+        <div class="field">
+          <label>Temp (°C)</label>
+          <input type="number" id="vTemp" step="0.1" placeholder="—">
+        </div>
+        <div class="field">
+          <label>FC (lpm)</label>
+          <input type="number" id="vHR" placeholder="—">
+        </div>
+        <div class="field">
+          <label>FR (rpm)</label>
+          <input type="number" id="vRR" placeholder="—">
+        </div>
+        <div class="field">
+          <label>SpO₂ (%)</label>
+          <input type="number" id="vSpO2" step="0.1" placeholder="—">
+        </div>
+        <div class="field"></div>
+        <div class="field field-full">
+          <label>Notas clínicas</label>
+          <textarea id="vNotes" placeholder="Hallazgos, diagnóstico, plan…"></textarea>
+        </div>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:8px;">
+        <button class="btn btn-primary" onclick="addVisit()">✅ Guardar visita</button>
+      </div>
+    </div>
+
+    <!-- HISTORIAL -->
+    <div class="card visits-card">
+      <h3>📂 Historial de visitas</h3>
+      <div class="visit-table-wrap" id="visitTable"></div>
+    </div>
+
+    <!-- GRÁFICA -->
+    <div class="card chart-card">
+      <h3>📈 Curvas OMS — Percentiles</h3>
+      <div class="chart-controls">
+        <select id="chartTypeSel" onchange="changeChart()" style="padding:6px 10px; border:1px solid var(--border); border-radius:8px; font-family:inherit; font-size:13px; background:var(--bg); cursor:pointer; outline:none;">
+          <option value="wfa">Peso/edad</option>
+          <option value="lfa">Talla/edad</option>
+          <option value="hcfa">PC/edad (0-5a)</option>
+          ${ageM >= 24 ? '<option value="bmi">IMC/edad</option>' : ''}
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="exportChart()">🖼️ Exportar PNG</button>
+      </div>
+      <div class="chart-wrap"><canvas id="growthChart"></canvas></div>
+    </div>
+  `;
+
+  renderVisitTable(p);
+  renderChart(p);
+}
+
+// ===== VISITS =====
+function updateAgePreview() {
+  const p = db.patients.find(x => x.id === currentPatientId);
+  const dateEl = document.getElementById('vDate');
+  const previewEl = document.getElementById('agePreview');
+  if (!p || !dateEl || !previewEl) return;
+  const d = dateEl.value;
+  if (d) previewEl.textContent = fmtAgeFull(p.dob, d);
+}
+
+async function addVisit() {
+  const p = db.patients.find(x => x.id === currentPatientId);
+  if (!p) return;
+
+  const date = document.getElementById('vDate').value;
+  if (!date) { toast('⚠️ Fecha requerida'); return; }
+
+  const w = parseFloat(document.getElementById('vWeight').value);
+  const h = parseFloat(document.getElementById('vHeight').value);
+  const bmi = (w && h) ? +(w / ((h/100)**2)).toFixed(1) : null;
+  // Age calculated AT VISIT DATE
+  const ageM = calcAgeMonths(p.dob, date);
+  const ageFull = fmtAgeFull(p.dob, date);
+
+  const visit = {
+    id: uid(),
+    date,
+    ageMonths: ageM,
+    ageFull,
+    weight: w || null,
+    height: h || null,
+    hc: parseFloat(document.getElementById('vHC').value) || null,
+    temp: parseFloat(document.getElementById('vTemp').value) || null,
+    hr: parseInt(document.getElementById('vHR').value) || null,
+    rr: parseInt(document.getElementById('vRR').value) || null,
+    spo2: parseFloat(document.getElementById('vSpO2').value) || null,
+    bmi,
+    notes: document.getElementById('vNotes').value.trim()
+  };
+
+  if (!p.visits) p.visits = [];
+  p.visits.push(visit);
+  p.visits.sort((a,b) => a.date.localeCompare(b.date));
+  await saveData(db);
+  toast('✅ Visita registrada');
+  renderVisitTable(p);
+  renderChart(p);
+
+  // clear numeric fields
+  ['vWeight','vHeight','vHC','vTemp','vHR','vRR','vSpO2','vNotes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+}
+
+async function deleteVisit(vid) {
+  const p = db.patients.find(x => x.id === currentPatientId);
+  if (!p || !confirm('¿Eliminar esta visita?')) return;
+  p.visits = p.visits.filter(v => v.id !== vid);
+  await saveData(db);
+  toast('Visita eliminada');
+  renderVisitTable(p);
+  renderChart(p);
+}
+
+function openEditVisit(vid) {
+  const p = db.patients.find(x => x.id === currentPatientId);
+  if (!p) return;
+  const v = p.visits.find(x => x.id === vid);
+  if (!v) return;
+
+  document.getElementById('evDate').value    = v.date;
+  document.getElementById('evWeight').value  = v.weight ?? '';
+  document.getElementById('evHeight').value  = v.height ?? '';
+  document.getElementById('evHC').value      = v.hc ?? '';
+  document.getElementById('evTemp').value    = v.temp ?? '';
+  document.getElementById('evHR').value      = v.hr ?? '';
+  document.getElementById('evRR').value      = v.rr ?? '';
+  document.getElementById('evSpO2').value    = v.spo2 ?? '';
+  document.getElementById('evNotes').value   = v.notes ?? '';
+  document.getElementById('evAgePreview').textContent = v.ageFull || fmtAge(v.ageMonths);
+  document.getElementById('modalEditVisit').dataset.visitId = vid;
+  document.getElementById('modalEditVisit').classList.add('open');
+}
+
+function updateEditAgePreview() {
+  const p = db.patients.find(x => x.id === currentPatientId);
+  const d = document.getElementById('evDate').value;
+  const el = document.getElementById('evAgePreview');
+  if (p && d && el) el.textContent = fmtAgeFull(p.dob, d);
+}
+
+async function saveEditVisit() {
+  const p = db.patients.find(x => x.id === currentPatientId);
+  if (!p) return;
+  const vid = document.getElementById('modalEditVisit').dataset.visitId;
+  const v = p.visits.find(x => x.id === vid);
+  if (!v) return;
+
+  const date = document.getElementById('evDate').value;
+  if (!date) { toast('⚠️ Fecha requerida'); return; }
+
+  const w = parseFloat(document.getElementById('evWeight').value);
+  const h = parseFloat(document.getElementById('evHeight').value);
+
+  v.date      = date;
+  v.ageMonths = calcAgeMonths(p.dob, date);
+  v.ageFull   = fmtAgeFull(p.dob, date);
+  v.weight    = w || null;
+  v.height    = h || null;
+  v.bmi       = (w && h) ? +(w / ((h/100)**2)).toFixed(1) : null;
+  v.hc        = parseFloat(document.getElementById('evHC').value)   || null;
+  v.temp      = parseFloat(document.getElementById('evTemp').value)  || null;
+  v.hr        = parseInt(document.getElementById('evHR').value)      || null;
+  v.rr        = parseInt(document.getElementById('evRR').value)      || null;
+  v.spo2      = parseFloat(document.getElementById('evSpO2').value)  || null;
+  v.notes     = document.getElementById('evNotes').value.trim();
+
+  p.visits.sort((a,b) => a.date.localeCompare(b.date));
+  await saveData(db);
+  closeModal('modalEditVisit');
+  toast('✅ Visita actualizada');
+  renderVisitTable(p);
+  renderChart(p);
+}
+
+function renderVisitTable(p) {
+  const wrap = document.getElementById('visitTable');
+  if (!wrap) return;
+  const visits = p.visits || [];
+
+  if (!visits.length) {
+    wrap.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text3);">Sin visitas registradas</div>`;
+    return;
+  }
+
+  const rows = [...visits].reverse().map(v => `
+    <tr class="visit-row">
+      <td>${fmtDate(v.date)}</td>
+      <td>${v.ageFull || fmtAge(v.ageMonths)}</td>
+      <td>${v.weight ?? '—'}</td>
+      <td>${v.height ?? '—'}</td>
+      <td>${v.bmi ?? '—'}</td>
+      <td>${v.hc ?? '—'}</td>
+      <td>${v.temp ?? '—'}</td>
+      <td>${v.hr ?? '—'}</td>
+      <td>${v.rr ?? '—'}</td>
+      <td>${v.spo2 ?? '—'}</td>
+      <td style="max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${(v.notes||'').replace(/"/g,'&quot;')}">${v.notes || '—'}</td>
+      <td>
+        <div class="row-actions">
+          <button class="btn btn-secondary btn-sm visit-edit-btn" data-vid="${v.id}">✏️</button>
+          <button class="btn btn-danger btn-sm visit-del-btn" data-vid="${v.id}">✕</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+
+  wrap.innerHTML = `<table>
+    <thead><tr>
+      <th>Fecha</th><th>Edad</th><th>Peso kg</th><th>Talla cm</th><th>IMC</th>
+      <th>PC cm</th><th>T°</th><th>FC</th><th>FR</th><th>SpO₂</th><th>Notas</th><th></th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+
+  // Event delegation — evita problemas con IDs especiales en onclick inline
+  wrap.querySelectorAll('.visit-edit-btn').forEach(btn => {
+    btn.addEventListener('click', () => openEditVisit(btn.dataset.vid));
+  });
+  wrap.querySelectorAll('.visit-del-btn').forEach(btn => {
+    btn.addEventListener('click', () => deleteVisit(btn.dataset.vid));
+  });
+}
+
+// ===== CHART =====
+function changeChart() {
+  const sel = document.getElementById('chartTypeSel');
+  if (sel) currentChartType = sel.value;
+  const p = db.patients.find(x => x.id === currentPatientId);
+  if (p) renderChart(p);
+}
+
+function getWHOData(type, sex) {
+  if (type === 'wfa')  return sex === 'F' ? WHO_WFA_F  : WHO_WFA_M;
+  if (type === 'lfa')  return sex === 'F' ? WHO_LFA_F  : WHO_LFA_M;
+  if (type === 'bmi')  return sex === 'F' ? WHO_BFAAGE_F : WHO_BFAAGE_M;
+  if (type === 'hcfa') return sex === 'F' ? WHO_HCFA_F : WHO_HCFA_M;
+  return [];
+}
+
+function renderChart(p) {
+  const canvas = document.getElementById('growthChart');
+  if (!canvas) return;
+
+  const sel = document.getElementById('chartTypeSel');
+  const type = sel ? sel.value : 'wfa';
+
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+
+  const whoData = getWHOData(type, p.sex);
+  const ages = whoData.map(r => r[0]);
+
+  const pLabels = ['P3','P10','P25','P50','P75','P90','P97'];
+  const pColors = ['#c0392b','#e67e22','#f1c40f','#27ae60','#f1c40f','#e67e22','#c0392b'];
+  const pDash   = [[4,4],[3,3],[2,2],[],         [2,2],[3,3],[4,4]];
+
+  const datasets = pLabels.map((label, i) => ({
+    label,
+    data: whoData.map(r => r[i+1]),
+    borderColor: pColors[i],
+    borderWidth: label === 'P50' ? 2 : 1,
+    borderDash: pDash[i],
+    pointRadius: 0,
+    fill: false,
+    tension: 0.3
+  }));
+
+  // Patient data
+  const visits = (p.visits || []).filter(v => {
+    if (type === 'wfa')  return v.weight;
+    if (type === 'lfa')  return v.height;
+    if (type === 'bmi')  return v.bmi;
+    if (type === 'hcfa') return v.hc;
+    return false;
+  });
+
+  const patientData = visits.map(v => ({
+    x: v.ageMonths,
+    y: type === 'wfa' ? v.weight : type === 'lfa' ? v.height : type === 'bmi' ? v.bmi : v.hc
+  }));
+
+  datasets.push({
+    label: p.name,
+    data: patientData,
+    borderColor: '#2d6a4f',
+    backgroundColor: '#2d6a4f',
+    borderWidth: 2,
+    pointRadius: 5,
+    pointHoverRadius: 7,
+    showLine: true,
+    tension: 0.1,
+    parsing: false
+  });
+
+  const yLabel = type === 'wfa' ? 'Peso (kg)' : type === 'lfa' ? 'Talla (cm)' : type === 'hcfa' ? 'PC (cm)' : 'IMC (kg/m²)';
+  const title = type === 'wfa'  ? `Peso/Edad — ${p.sex === 'F' ? 'Niñas' : 'Niños'} OMS`
+              : type === 'lfa'  ? `Talla/Edad — ${p.sex === 'F' ? 'Niñas' : 'Niños'} OMS`
+              : type === 'hcfa' ? `Perímetro Cefálico/Edad — ${p.sex === 'F' ? 'Niñas' : 'Niños'} OMS`
+              : `IMC/Edad — ${p.sex === 'F' ? 'Niñas' : 'Niños'} OMS`;
+
+  chartInstance = new Chart(canvas, {
+    type: 'line',
+    data: { labels: ages, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: title, font: { size: 14, family: 'DM Serif Display' }, color: '#2d6a4f' },
+        legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 20 } },
+        tooltip: {
+          callbacks: {
+            title: ctx => `${ctx[0].label} meses`,
+            label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y ?? ctx.raw?.y}`
+          }
+        }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Edad (meses)' }, grid: { color: '#edeae3' } },
+        y: { title: { display: true, text: yLabel }, grid: { color: '#edeae3' } }
+      }
+    }
+  });
+}
+
+function exportChart() {
+  const canvas = document.getElementById('growthChart');
+  if (!canvas) return;
+  const link = document.createElement('a');
+  link.download = `curva_oms_${currentPatientId}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+  toast('🖼️ PNG exportado');
+}
+
+// ===== SUMMARY =====
+function openSummary() {
+  const p = db.patients.find(x => x.id === currentPatientId);
+  if (!p) return;
+
+  const ageM = calcAgeMonths(p.dob);
+  const last = (p.visits || []).slice(-1)[0];
+  let txt = `📋 RESUMEN CLÍNICO — ${p.name}\n`;
+  txt += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+  txt += `Fecha nacimiento: ${fmtDate(p.dob)}\n`;
+  txt += `Edad actual: ${fmtAge(ageM)}\n`;
+  txt += `Sexo: ${p.sex === 'F' ? 'Femenino' : 'Masculino'}\n`;
+  if (p.notes) txt += `Antecedentes: ${p.notes}\n`;
+  txt += `\n`;
+
+  if (last) {
+    txt += `ÚLTIMA VISITA — ${fmtDate(last.date)} (${fmtAge(last.ageMonths)})\n`;
+    if (last.weight) txt += `• Peso: ${last.weight} kg\n`;
+    if (last.height) txt += `• Talla: ${last.height} cm\n`;
+    if (last.bmi)    txt += `• IMC: ${last.bmi} kg/m²\n`;
+    if (last.hc)     txt += `• PC: ${last.hc} cm\n`;
+    if (last.temp)   txt += `• T°: ${last.temp} °C\n`;
+    if (last.hr)     txt += `• FC: ${last.hr} lpm\n`;
+    if (last.rr)     txt += `• FR: ${last.rr} rpm\n`;
+    if (last.spo2)   txt += `• SpO₂: ${last.spo2}%\n`;
+    if (last.notes)  txt += `• Notas: ${last.notes}\n`;
+  } else {
+    txt += `Sin visitas registradas.\n`;
+  }
+
+  txt += `\nTotal visitas: ${(p.visits||[]).length}\n`;
+  txt += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+  txt += `Generado por herramienta de crecimiento pediátrico — Costallegre`;
+
+  document.getElementById('summaryText').value = txt;
+  document.getElementById('modalSummary').classList.add('open');
+}
+
+function copySummary() {
+  const txt = document.getElementById('summaryText').value;
+  navigator.clipboard.writeText(txt).then(() => toast('📋 Copiado al portapapeles'));
+}
+
+// ===== EXPORT / IMPORT =====
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.download = `respaldo_crecimiento_${new Date().toISOString().slice(0,10)}.json`;
+  link.href = url;
+  link.click();
+  URL.revokeObjectURL(url);
+  toast('📦 Respaldo exportado');
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!imported.patients) throw new Error('Formato inválido');
+      if (confirm(`Importar ${imported.patients.length} pacientes? Los datos actuales serán reemplazados.`)) {
+        db = imported;
+        await saveData(db);
+        currentPatientId = null;
+        renderPatientList();
+        renderMain();
+        toast(`✅ ${imported.patients.length} pacientes importados`);
+      }
+    } catch (err) {
+      toast('❌ Error al importar: JSON inválido');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ===== MODAL =====
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// ===== INIT =====
+(async () => {
+  db = await loadData();
+  const logo = await loadLogo();
+  if (logo) applyLogo(logo);
+  renderPatientList();
+  renderMain();
+})();
+</script>
+</body>
+</html>
